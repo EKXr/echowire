@@ -1,6 +1,6 @@
 # Agent Hooks — EchoWire
 
-This document specifies the agent hooks planned for this project. It is documentation only: the hooks are described here so they can be configured in Kiro (Hooks panel) with exactly this behavior. No executable hook configuration is committed yet.
+This document specifies the agent hooks for this project. Hook 2 has an executable configuration committed at `.kiro/hooks/demo-seed-traffic.json` (with a steering fallback at `.kiro/steering/demo-seed-traffic.md`); Hook 1 is described here so it can be configured in Kiro (Hooks panel) with exactly this behavior.
 
 ## Hook 1: Run property tests on spec save
 
@@ -16,9 +16,9 @@ This document specifies the agent hooks planned for this project. It is document
 ## Hook 2: Generate demo seed traffic before a presentation build
 
 - **Trigger**: Manual invocation only (run from the Hooks panel before recording the demo video or producing a presentation build). Never on save, never on a schedule.
-- **Action**: Generate a seed set of Wire messages and insert them into the Supabase `messages` table across all three channels (SOS Practice, Daily Phrase, Open Wire):
+- **Action**: Generate a seed set of Wire messages and write them into the bundled seed module `src/lib/wire/seeds.js` across all three channels (SOS Practice, Daily Phrase, Open Wire). (Amended 2026-12-03: the Wire is local-only — there is no Supabase backend; seed traffic ships inside the app.)
   - Messages are realistic short telegraph-style traffic: callsign-style anonymous nicknames, brief messages, a mix of plain text and messages whose Morse playback is interesting to hear (for example SOS drills and the daily phrase).
   - Timestamps are staggered over the preceding hours so the wall does not look staged at a single instant.
-  - Every seeded row is marked as seed data (reserved nickname prefix `SEED-`) so it can be identified and deleted in one query after the presentation.
-- **Why**: The demo shows the Wire as a living channel, and judges opening the live URL should not land on an empty wall. Seed data makes the realtime arrival of a genuinely new message visible against existing traffic.
-- **Guardrails**: Seed only against the project’s own Supabase instance; refuse to run if the target is not the EchoWire project. Seeded content passes through the same keyword filter as user posts. Delete the seed set after the competition judging period if the wall is kept online.
+  - Every seeded message is marked as seed data (reserved nickname prefix `SEED-`) so the whole set can be identified and removed in one edit after the presentation.
+- **Why**: The demo shows the Wire as a living channel, and judges opening the live URL should not land on an empty wall. Seed data makes the arrival of a genuinely new post visible against existing traffic.
+- **Guardrails**: Seed only into this project's own `src/lib/wire/seeds.js`; refuse to run against any other target. Seeded content passes through the same keyword filter as user posts. Delete the seed set after the competition judging period if the wall is kept online.

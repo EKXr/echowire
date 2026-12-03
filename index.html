@@ -1,0 +1,1714 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181714">
+  <title>EchoWire — Morse Workbench</title>
+  <link rel="stylesheet" href="src/ui/keyer.css">
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div><h1>EchoWire</h1><p>Morse workbench</p></div>
+      <span class="motif" aria-hidden="true">· · · — — — · · ·</span>
+      <nav class="section-nav" aria-label="Workbench sections">
+        <a href="#keyer-title">KEYER</a>
+        <a href="#scan-title">SCAN</a>
+        <a href="#wire-title">THE WIRE</a>
+        <a href="#reference-title">REFERENCE</a>
+      </nav>
+    </header>
+    <div class="workbench">
+      <section class="panel station" aria-labelledby="keyer-title">
+        <h2 id="keyer-title" tabindex="-1">TELEGRAPH KEY</h2>
+        <p id="key-help">Tap for a dot. Hold for a dash. Pause to finish a letter or word.</p>
+        <button id="key" class="key" type="button" aria-describedby="key-help" aria-keyshortcuts="Space" data-down="false">
+          <span class="lamp" aria-hidden="true"></span>
+          <span id="key-state" aria-hidden="true">KEY UP</span>
+          <span class="sr-only">Telegraph key</span>
+          <kbd aria-hidden="true">SPACE</kbd>
+        </button>
+        <dl class="readout">
+          <div><dt>Pending group</dt><dd id="pending">AWAITING SIGNAL</dd></div>
+          <div><dt>Decoded message</dt><dd id="message">NO MESSAGE YET</dd></div>
+        </dl>
+        <div id="announcements" class="sr-only" role="log" aria-label="Decoded characters" aria-live="polite" aria-relevant="additions"></div>
+        <div class="actions">
+          <button id="backspace" type="button" aria-keyshortcuts="Backspace">Backspace</button>
+          <button id="clear" type="button">Clear</button>
+          <button id="send-to-wire" type="button" disabled>Send to Wire</button>
+          <button id="play-message" class="primary" type="button" disabled>Play message</button>
+        </div>
+      </section>
+      <section class="panel scan" aria-labelledby="scan-title">
+        <h2 id="scan-title" tabindex="-1">SWITCH SCAN</h2>
+        <p id="scan-help">Press Space or Enter on the scan grid, or tap anywhere on it, to start scanning and select the highlight. Use the Switch scanning toggle to stop.</p>
+        <div class="actions">
+          <button id="scan-toggle" type="button" aria-pressed="false" aria-controls="scan-surface">Switch scanning</button>
+        </div>
+        <dl class="readout scan-readout">
+          <div><dt>Composed text</dt><dd id="scan-text">NO MESSAGE YET</dd></div>
+        </dl>
+        <p id="scan-status" role="status" aria-live="polite">READY</p>
+        <div id="scan-surface" role="button" tabindex="0" aria-label="Scan switch" aria-describedby="scan-help" aria-keyshortcuts="Space Enter">
+          <div id="scan-grid"></div>
+          <p id="scan-resume" hidden>PRESS SWITCH TO RESUME</p>
+        </div>
+        <p id="scan-result" class="notice"></p>
+        <div id="scan-announcements" class="sr-only" role="log" aria-label="Scan selections and highlights" aria-live="polite" aria-relevant="additions"></div>
+        <fieldset class="scan-settings">
+          <legend>Scan settings</legend>
+          <label>Scan interval (ms) <input id="scan-interval" type="number" min="600" max="3000" step="100" value="1200"></label>
+          <label class="mute"><input id="scan-linear" type="checkbox"> Linear mode</label>
+          <label class="mute"><input id="scan-tick" type="checkbox" checked> Scan tick sound</label>
+          <label class="mute"><input id="scan-select" type="checkbox" checked> Scan selection sound</label>
+        </fieldset>
+      </section>
+      <section class="panel wire" aria-labelledby="wire-title">
+        <h2 id="wire-title" tabindex="-1">THE WIRE</h2>
+        <p id="wire-help">Your messages are saved in this browser.</p>
+        <div class="actions" role="tablist" aria-label="Wire channels">
+          <button id="wire-tab-sos-practice" type="button" role="tab" aria-selected="true" aria-controls="wire-panel-sos-practice">SOS Practice</button>
+          <button id="wire-tab-daily-phrase" type="button" role="tab" aria-selected="false" aria-controls="wire-panel-daily-phrase" tabindex="-1">Daily Phrase</button>
+          <button id="wire-tab-open-wire" type="button" role="tab" aria-selected="false" aria-controls="wire-panel-open-wire" tabindex="-1">Open Wire</button>
+        </div>
+        <div id="wire-panel-sos-practice" role="tabpanel" tabindex="-1" aria-labelledby="wire-tab-sos-practice"><ul class="wire-list"></ul></div>
+        <div id="wire-panel-daily-phrase" role="tabpanel" tabindex="-1" aria-labelledby="wire-tab-daily-phrase" hidden><ul class="wire-list"></ul></div>
+        <div id="wire-panel-open-wire" role="tabpanel" tabindex="-1" aria-labelledby="wire-tab-open-wire" hidden><ul class="wire-list"></ul></div>
+        <button id="wire-older" type="button" hidden>LOAD OLDER</button>
+        <form id="wire-nickname-form" class="actions">
+          <label for="wire-nickname">Nickname <strong id="wire-callsign"></strong></label>
+          <input id="wire-nickname" type="text" autocomplete="off">
+          <button type="submit">Save nickname</button>
+        </form>
+        <form id="wire-composer">
+          <label for="wire-draft">Message</label>
+          <textarea id="wire-draft" rows="3" aria-describedby="wire-count wire-help"></textarea>
+          <div class="actions">
+            <span id="wire-count">0 / 280</span>
+            <button type="submit" class="primary">POST</button>
+            <button id="wire-clear" type="button">CLEAR MY MESSAGES</button>
+          </div>
+        </form>
+        <p id="wire-status" class="notice" role="status" aria-live="polite"></p>
+      </section>
+      <section class="panel translator" aria-labelledby="translator-title">
+        <h2 id="translator-title">TEXT TO MORSE</h2>
+        <label for="text">Text to translate</label>
+        <textarea id="text" rows="3" placeholder="Try SOS" spellcheck="false"></textarea>
+        <dl class="readout">
+          <div><dt>Morse translation</dt><dd id="translation">AWAITING SIGNAL</dd></div>
+        </dl>
+        <p id="dropped" class="notice"></p>
+        <div class="actions"><button id="play-text" class="primary" type="button" disabled>Play translation</button></div>
+      </section>
+      <section class="panel transport" aria-labelledby="playback-title">
+        <div>
+          <h2 id="playback-title">PLAYBACK</h2>
+          <p id="playback-status" role="status">READY</p>
+        </div>
+        <div id="playback-text" aria-label="Playback text"></div>
+        <div class="actions">
+          <label class="mute"><input id="mute" type="checkbox"> Mute Morse playback and key tone</label>
+          <button id="stop" type="button" disabled>Stop</button>
+        </div>
+      </section>
+      <section class="panel settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">TIMING SETTINGS</h2>
+        <div class="settings-grid">
+          <label>Threshold mode <select id="mode"><option value="fixed">Fixed</option><option value="adaptive">Adaptive</option></select></label>
+          <label>Sender unit (ms) <input id="unit" type="number" min="40" max="240" step="1" value="80"></label>
+          <label>Playback speed (WPM) <input id="speed" type="number" min="5" max="30" step="1" value="15"></label>
+          <label>Tone frequency (Hz) <input id="frequency" type="number" min="400" max="900" step="1" value="600"></label>
+        </div>
+        <p class="effective">Effective unit <output id="effective">80 ms · 15 WPM</output></p>
+      </section>
+      <section class="panel chart" aria-labelledby="reference-title">
+        <h2 id="reference-title" tabindex="-1">MORSE REFERENCE</h2>
+        <details>
+          <summary>Show or hide chart</summary>
+          <dl id="chart"></dl>
+        </details>
+      </section>
+    </div>
+  </main>
+  <!-- BEGIN EMBEDDED KEYER -->
+  <script type="module">
+// src/lib/morse/config.js
+const TIMING = Object.freeze({
+  minUnitMs: 40,
+  maxUnitMs: 240,
+  thresholdUnits: 2,
+  // Nominal gaps are for playback. Classifier commits use decision boundaries.
+  letterGapUnits: 3,
+  wordGapUnits: 7,
+  letterCommitUnits: 2,
+  wordCommitUnits: 4.5,
+  bounceMs: 20,
+  minToneHz: 400,
+  maxToneHz: 900,
+  minPlaybackWpm: 5,
+  maxPlaybackWpm: 30,
+  adaptiveWindow: 24,
+  adaptiveMinDots: 4,
+  adaptiveStep: 0.1,
+});
+
+const DEFAULT_SETTINGS = Object.freeze({
+  mode: 'fixed',
+  unitMs: 80,
+  playbackWpm: 15,
+  toneHz: 600,
+});
+
+const wpmToUnit = wpm => 1200 / wpm;
+const unitToWpm = unit => 1200 / unit;
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+function normalizeSettings(settings) {
+  const number = (key, min, max) => Number.isFinite(settings?.[key])
+    ? clamp(settings[key], min, max)
+    : DEFAULT_SETTINGS[key];
+
+  return {
+    mode: settings?.mode === 'adaptive' ? 'adaptive' : 'fixed',
+    unitMs: number('unitMs', TIMING.minUnitMs, TIMING.maxUnitMs),
+    playbackWpm: number('playbackWpm', TIMING.minPlaybackWpm, TIMING.maxPlaybackWpm),
+    toneHz: number('toneHz', TIMING.minToneHz, TIMING.maxToneHz),
+  };
+}
+
+// src/lib/morse/settings.js
+const SETTINGS_KEY = 'echowire.settings';
+
+function loadSettings() {
+  try {
+    return normalizeSettings(JSON.parse(globalThis.localStorage.getItem(SETTINGS_KEY)));
+  } catch {
+    return normalizeSettings();
+  }
+}
+
+function saveSettings(settings) {
+  try {
+    globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // The current session still works when storage is unavailable.
+  }
+}
+
+// src/lib/morse/codec.js
+const CHAR_TO_MORSE = Object.freeze({
+  A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.',
+  G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..',
+  M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.',
+  S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-',
+  Y: '-.--', Z: '--..',
+  0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-',
+  5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.',
+  '.': '.-.-.-', ',': '--..--', '?': '..--..', "'": '.----.',
+  '!': '-.-.--', '/': '-..-.', '(': '-.--.', ')': '-.--.-',
+  '&': '.-...', ':': '---...', ';': '-.-.-.', '+': '.-.-.',
+  '-': '-....-', '_': '..--.-', '"': '.-..-.', '$': '...-..-', '@': '.--.-.',
+});
+
+const MORSE_TO_CHAR = new Map(Object.entries(CHAR_TO_MORSE).map(([char, code]) => [code, char]));
+
+function encode(text) {
+  const tokens = [];
+  let separator = false;
+  let dropped = 0;
+
+  for (const char of text) {
+    if (/\s/u.test(char)) {
+      separator = tokens.length > 0;
+      continue;
+    }
+
+    const upper = /^[a-z]$/.test(char) ? char.toUpperCase() : char;
+    const group = CHAR_TO_MORSE[upper];
+    if (!group) {
+      dropped++;
+      continue;
+    }
+
+    if (separator) tokens.push('/');
+    tokens.push(group);
+    separator = false;
+  }
+
+  return { morse: tokens.join(' '), dropped };
+}
+
+const decodeGroup = group => MORSE_TO_CHAR.get(group) ?? '�';
+const morseTokens = morse => morse.trim().split(/\s+/).filter(Boolean);
+
+function decode(morse) {
+  return morseTokens(morse).map(group => group === '/' ? ' ' : decodeGroup(group)).join('');
+}
+
+// src/lib/morse/adaptive.js
+class UnitEstimator {
+  #window = [];
+
+  constructor(unitMs) {
+    this.unitMs = unitMs;
+  }
+
+  record(duration, kind) {
+    this.#window.push({ duration, kind });
+    if (this.#window.length > TIMING.adaptiveWindow) this.#window.shift();
+  }
+
+  commitLetter() {
+    const dots = this.#window.filter(item => item.kind === 'dot')
+      .map(item => item.duration).sort((a, b) => a - b);
+    if (dots.length < TIMING.adaptiveMinDots) return this.unitMs;
+
+    const middle = Math.floor(dots.length / 2);
+    const median = (dots[middle] + dots[Math.floor((dots.length - 1) / 2)]) / 2;
+    const step = this.unitMs * TIMING.adaptiveStep;
+    this.unitMs = clamp(
+      clamp(median, this.unitMs - step, this.unitMs + step),
+      TIMING.minUnitMs,
+      TIMING.maxUnitMs,
+    );
+    return this.unitMs;
+  }
+}
+
+// src/lib/morse/timing.js
+const realClock = {
+  now: () => performance.now(),
+  set: (callback, delay) => setTimeout(callback, delay),
+  clear: timer => clearTimeout(timer),
+};
+
+class TimingClassifier {
+  #clock;
+  #events;
+  #settings;
+  #estimator;
+  #press = null;
+  #gap = null;
+  #timer;
+  #pending = '';
+
+  constructor({ clock = realClock, settings = DEFAULT_SETTINGS, events = {} } = {}) {
+    this.#clock = clock;
+    this.#events = events;
+    this.#settings = settings;
+    this.#estimator = new UnitEstimator(settings.unitMs);
+  }
+
+  get state() {
+    if (this.#press) return 'KEY_DOWN';
+    return this.#gap ? 'GAP' : 'IDLE';
+  }
+
+  get effectiveUnit() {
+    return this.#settings.mode === 'adaptive' ? this.#estimator.unitMs : this.#settings.unitMs;
+  }
+
+  setSettings(settings) {
+    if (settings.unitMs !== this.#settings.unitMs || settings.mode !== this.#settings.mode) {
+      this.#estimator = new UnitEstimator(settings.unitMs);
+    }
+    this.#settings = settings;
+  }
+
+  pressStart(at = this.#clock.now()) {
+    if (this.#press) return;
+    this.#advance(at);
+    this.#press = { at, unit: this.effectiveUnit, estimator: this.#estimator };
+  }
+
+  pressEnd(at = this.#clock.now(), accepted = true) {
+    const press = this.#press;
+    if (!press) return;
+    this.#press = null;
+
+    if (accepted) {
+      const duration = at - press.at;
+      const kind = duration < press.unit * TIMING.thresholdUnits ? 'dot' : 'dash';
+      if (this.#settings.mode === 'adaptive' && press.estimator === this.#estimator) {
+        this.#estimator.record(duration, kind);
+      }
+      this.#pending += kind === 'dot' ? '.' : '-';
+      // Anchor both deadlines to the release and the unit used for this press.
+      this.#gap = {
+        letter: at + press.unit * TIMING.letterCommitUnits,
+        word: at + press.unit * TIMING.wordCommitUnits,
+      };
+      this.#events.onElement?.(kind);
+      this.#events.onPendingChange?.(this.#pending);
+      this.#schedule();
+    } else if (this.#timer === undefined) {
+      // A deadline that elapsed during a possible bounce still uses its original time.
+      this.#advance(at);
+      this.#schedule();
+    }
+  }
+
+  discardPending() {
+    if (!this.#pending) return false;
+    this.clear();
+    return true;
+  }
+
+  clear() {
+    this.#pending = '';
+    this.#gap = null;
+    this.#schedule();
+    this.#events.onPendingChange?.('');
+  }
+
+  #advance(at) {
+    if (!this.#gap) return;
+    if (at >= this.#gap.letter) {
+      this.#gap.letter = Infinity;
+      if (this.#pending) {
+        const group = this.#pending;
+        const char = decodeGroup(group);
+        this.#pending = '';
+        if (this.#settings.mode === 'adaptive') this.#estimator.commitLetter();
+        this.#events.onPendingChange?.('');
+        this.#events.onLetter?.(char, group);
+      }
+    }
+    if (at >= this.#gap.word) {
+      this.#gap = null;
+      this.#events.onWordBoundary?.();
+    }
+  }
+
+  #schedule() {
+    this.#clock.clear(this.#timer);
+    this.#timer = undefined;
+    if (this.#press || !this.#gap) return;
+
+    const deadline = Math.min(this.#gap.letter, this.#gap.word);
+    this.#timer = this.#clock.set(() => {
+      this.#timer = undefined;
+      if (this.#press) return;
+      this.#advance(this.#clock.now());
+      this.#schedule();
+    }, Math.max(0, deadline - this.#clock.now()));
+  }
+}
+
+// src/lib/morse/player.js
+const RAMP_SECONDS = 0.005;
+const TONE_LEVEL = 0.18;
+
+function playbackSequence(morse, wpm) {
+  const unit = wpmToUnit(wpm) / 1000;
+  const characters = [];
+  const segments = [];
+  let time = 0;
+  let gap = 0;
+
+  for (const group of morseTokens(morse)) {
+    if (group === '/') {
+      if (characters.length) gap = TIMING.wordGapUnits;
+      continue;
+    }
+
+    if (!/^[.-]+$/.test(group)) continue;
+    if (gap === TIMING.wordGapUnits) characters.push(' ');
+    time += gap * unit;
+    const index = characters.push(decodeGroup(group)) - 1;
+
+    for (const [elementIndex, element] of [...group].entries()) {
+      if (elementIndex > 0) time += unit;
+      const duration = (element === '.' ? 1 : 3) * unit;
+      segments.push({ start: time, end: time + duration, index });
+      time += duration;
+    }
+    gap = TIMING.letterGapUnits;
+  }
+  return { characters, segments, duration: time };
+}
+
+class TonePlayer {
+  #context;
+  #manual = null;
+  #manualRequest = null;
+  #playback = null;
+  #playRequest = null;
+  #muted = false;
+
+  async ensureRunning() {
+    const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    if (!this.#context) this.#context = new Audio();
+    if (this.#context.state !== 'running') await this.#context.resume();
+    if (this.#context.state === 'interrupted') await this.#context.resume();
+    if (this.#context.state !== 'running') throw new Error('Audio is unavailable');
+    return this.#context;
+  }
+
+  #voice(context, frequency, muted = this.#muted) {
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    const volume = context.createGain();
+    oscillator.frequency.value = frequency;
+    envelope.gain.value = 0;
+    volume.gain.value = muted ? 0 : 1;
+    oscillator.connect(envelope).connect(volume).connect(context.destination);
+    oscillator.start();
+    return { oscillator, envelope, volume };
+  }
+
+  setMuted(muted) {
+    this.#muted = muted;
+    for (const voice of [this.#manual, this.#playback?.voice]) {
+      if (voice) voice.volume.gain.setValueAtTime(muted ? 0 : 1, this.#context.currentTime);
+    }
+  }
+
+  async playBlip(frequency, durationMs) {
+    let context;
+    try {
+      context = await this.ensureRunning();
+    } catch {
+      // The scan highlight and selection announcements remain available.
+      return;
+    }
+    const voice = this.#voice(context, frequency, false);
+    const start = context.currentTime;
+    const end = start + durationMs / 1000;
+    const gain = voice.envelope.gain;
+    gain.setValueAtTime(0, start);
+    gain.linearRampToValueAtTime(TONE_LEVEL, start + RAMP_SECONDS);
+    gain.setValueAtTime(TONE_LEVEL, end - RAMP_SECONDS);
+    gain.linearRampToValueAtTime(0, end);
+    voice.oscillator.onended = () => voice.volume.disconnect();
+    voice.oscillator.stop(end);
+  }
+
+  async startSidetone(frequency) {
+    this.stopSidetone();
+    const request = this.#manualRequest = {};
+    try {
+      const context = await this.ensureRunning();
+      if (this.#manualRequest !== request) return;
+      this.#manual = this.#voice(context, frequency);
+      const gain = this.#manual.envelope.gain;
+      gain.setValueAtTime(0, context.currentTime);
+      gain.linearRampToValueAtTime(TONE_LEVEL, context.currentTime + RAMP_SECONDS);
+    } catch {
+      // Keying remains available with the signal lamp and decoded output.
+    }
+  }
+
+  stopSidetone() {
+    this.#manualRequest = null;
+    if (!this.#manual) return;
+    const voice = this.#manual;
+    this.#manual = null;
+    this.#fadeOut(voice);
+  }
+
+  #fadeOut(voice) {
+    const time = this.#context.currentTime;
+    const gain = voice.envelope.gain;
+    if (gain.cancelAndHoldAtTime) {
+      gain.cancelAndHoldAtTime(time);
+    } else {
+      const level = gain.value;
+      gain.cancelScheduledValues(time);
+      gain.setValueAtTime(level, time);
+    }
+    gain.linearRampToValueAtTime(0, time + RAMP_SECONDS);
+    voice.oscillator.onended = () => voice.volume.disconnect();
+    voice.oscillator.stop(time + RAMP_SECONDS);
+  }
+
+  async playText(text, settings, events) {
+    return this.playMorse(encode(text).morse, settings, events);
+  }
+
+  async playMorse(morse, { playbackWpm, toneHz }, events = {}) {
+    this.stop();
+    const sequence = playbackSequence(morse, playbackWpm);
+    if (!sequence.segments.length) return;
+    const request = this.#playRequest = {};
+    let context;
+    try {
+      context = await this.ensureRunning();
+    } catch (error) {
+      if (this.#playRequest === request) events.onError?.(error);
+      return;
+    }
+    if (this.#playRequest !== request) return;
+
+    const voice = this.#voice(context, toneHz);
+    const playback = this.#playback = { voice, events, frame: undefined };
+    const start = context.currentTime + 0.025;
+    for (const segment of sequence.segments) {
+      const gain = voice.envelope.gain;
+      gain.setValueAtTime(0, start + segment.start);
+      gain.linearRampToValueAtTime(TONE_LEVEL, start + segment.start + RAMP_SECONDS);
+      gain.setValueAtTime(TONE_LEVEL, start + segment.end - RAMP_SECONDS);
+      gain.linearRampToValueAtTime(0, start + segment.end);
+    }
+
+    let position = 0;
+    let previousIndex = -1;
+    const update = () => {
+      if (this.#playback !== playback) return;
+      const elapsed = context.currentTime - start;
+      if (elapsed >= sequence.duration) return;
+
+      const { segments } = sequence;
+      while (segments[position].end <= elapsed) position++;
+      const segment = segments[position];
+      const index = elapsed >= segment.start ? segment.index : segments[position - 1]?.index ?? -1;
+      if (index !== previousIndex) {
+        previousIndex = index;
+        events.onProgress?.(index);
+      }
+      if (this.#playback === playback) playback.frame = requestAnimationFrame(update);
+    };
+    voice.oscillator.stop(start + sequence.duration);
+    voice.oscillator.onended = () => {
+      voice.volume.disconnect();
+      if (this.#playback === playback) this.#finishPlayback();
+    };
+    events.onStart?.(sequence.characters);
+    update();
+  }
+
+  stop() {
+    this.#playRequest = null;
+    if (!this.#playback) return;
+    this.#fadeOut(this.#playback.voice);
+    this.#finishPlayback();
+  }
+
+  #finishPlayback() {
+    const { events, frame } = this.#playback;
+    this.#playback = null;
+    cancelAnimationFrame(frame);
+    events.onEnd?.();
+  }
+}
+
+// src/lib/morse/keyer.js
+class PressInput {
+  #active = null;
+
+  constructor({ classifier, now = () => performance.now(), onDown, onUp }) {
+    this.classifier = classifier;
+    this.now = now;
+    this.onDown = onDown;
+    this.onUp = onUp;
+  }
+
+  start(source, repeated = false) {
+    if (repeated || this.#active) return;
+    const at = this.now();
+    this.#active = { source, at };
+    this.classifier.pressStart(at);
+    this.onDown?.();
+  }
+
+  end(source) {
+    if (this.#active?.source === source) this.forceEnd();
+  }
+
+  forceEnd() {
+    if (!this.#active) return;
+    const at = this.now();
+    const accepted = at - this.#active.at >= TIMING.bounceMs;
+    this.#active = null;
+    this.onUp?.();
+    this.classifier.pressEnd(at, accepted);
+  }
+}
+
+function bindKeyer(key, input) {
+  const controller = new AbortController();
+  const listen = (target, type, handler) => {
+    target.addEventListener(type, handler, { signal: controller.signal });
+  };
+  const isSpace = event => event.code === 'Space' || event.key === ' ';
+  const pointerSource = event => `pointer:${event.pointerId}`;
+  const forceEnd = () => input.forceEnd();
+
+  listen(window, 'keydown', event => {
+    if (event.defaultPrevented || !isSpace(event) || event.isComposing ||
+      event.altKey || event.ctrlKey || event.metaKey ||
+      (event.target !== key && event.target.closest?.(
+        'button, input, textarea, select, summary, a[href], [contenteditable], [role="button"]',
+      ))) return;
+    event.preventDefault();
+    input.start('space', event.repeat);
+  });
+  listen(window, 'keyup', event => {
+    if (isSpace(event)) input.end('space');
+  });
+
+  listen(key, 'pointerdown', event => {
+    if (event.button !== 0) return;
+    key.focus({ preventScroll: true });
+    input.start(pointerSource(event));
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    listen(window, type, event => input.end(pointerSource(event)));
+  }
+  listen(key, 'pointerleave', event => input.end(pointerSource(event)));
+  listen(window, 'pointermove', event => {
+    // Touch pointers are implicitly captured and may never dispatch pointerleave.
+    const bounds = key.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX >= bounds.right ||
+        event.clientY < bounds.top || event.clientY >= bounds.bottom) {
+      input.end(pointerSource(event));
+    }
+  });
+
+  listen(key, 'blur', forceEnd);
+  listen(window, 'blur', forceEnd);
+  listen(window, 'pagehide', forceEnd);
+  listen(document, 'visibilitychange', () => {
+    if (document.hidden) forceEnd();
+  });
+
+  return () => {
+    forceEnd();
+    controller.abort();
+  };
+}
+
+// src/lib/copy.js
+const KEYER_COPY = Object.freeze({
+  ready: 'KEY UP',
+  active: 'KEY DOWN',
+  empty: 'NO MESSAGE YET',
+  pending: 'AWAITING SIGNAL',
+  playing: 'PLAYING',
+  idle: 'READY',
+  stopped: 'PLAYBACK ENDED',
+  audioError: 'AUDIO UNAVAILABLE',
+  dropped: count => `${count} UNSUPPORTED ${count === 1 ? 'CHARACTER' : 'CHARACTERS'} DROPPED`,
+});
+
+// src/lib/output/bus.js
+function createOutputBus() {
+  const listeners = new Set();
+  return {
+    emit({ text, source }) {
+      if (!text.trim()) return;
+      for (const listener of [...listeners]) listener({ text, source });
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+const outputBus = createOutputBus();
+
+// src/lib/scan/layout.js
+const frequencyRows = [
+  'ETAOIN', 'SHRDLU', 'CMWFGY', 'PBVKJX', 'QZ0123', '456789',
+];
+
+// Keep the six frequency rows intact and give the rest of the codec a punctuation row.
+const LETTER_ROWS = Object.freeze([
+  ...frequencyRows.map(row => Object.freeze([...row])),
+  Object.freeze(Object.keys(CHAR_TO_MORSE).filter(char => !frequencyRows.some(row => row.includes(char)))),
+]);
+
+const CONTROL_ROW = Object.freeze(['SPACE', 'DELETE', 'SEND', 'CLEAR']);
+
+// PLAY has its own final row, outside the fixed control row.
+const PLAY_ROW = Object.freeze(['PLAY']);
+const SCAN_ROWS = Object.freeze([...LETTER_ROWS, CONTROL_ROW, PLAY_ROW]);
+
+function flatSequence() {
+  return SCAN_ROWS.flat();
+}
+
+// src/lib/scan/settings.js
+const SCAN_SETTINGS_KEY = 'echowire.scan-settings';
+
+const DEFAULT_SCAN_SETTINGS = Object.freeze({
+  intervalMs: 1200,
+  linear: false,
+  tickSound: true,
+  selectSound: true,
+});
+
+function normalizeScanSettings(value) {
+  const interval = value?.intervalMs;
+  return {
+    intervalMs: Number.isFinite(interval)
+      ? Math.min(3000, Math.max(600, Math.round(interval / 100) * 100))
+      : DEFAULT_SCAN_SETTINGS.intervalMs,
+    linear: typeof value?.linear === 'boolean' ? value.linear : DEFAULT_SCAN_SETTINGS.linear,
+    tickSound: typeof value?.tickSound === 'boolean' ? value.tickSound : DEFAULT_SCAN_SETTINGS.tickSound,
+    selectSound: typeof value?.selectSound === 'boolean' ? value.selectSound : DEFAULT_SCAN_SETTINGS.selectSound,
+  };
+}
+
+function loadScanSettings() {
+  try {
+    return normalizeScanSettings(JSON.parse(globalThis.localStorage.getItem(SCAN_SETTINGS_KEY)));
+  } catch {
+    return normalizeScanSettings();
+  }
+}
+
+function saveScanSettings(settings) {
+  try {
+    globalThis.localStorage.setItem(SCAN_SETTINGS_KEY, JSON.stringify(normalizeScanSettings(settings)));
+  } catch {
+    // The current session still works when storage is unavailable.
+  }
+}
+
+// src/lib/scan/scanner.js
+const scanClock = {
+  now: () => performance.now(),
+  set: (callback, delay) => setTimeout(callback, delay),
+  clear: timer => clearTimeout(timer),
+};
+const linearItems = flatSequence();
+
+class ScanController {
+  #clock;
+  #getSettings;
+  #events;
+  #state = 'IDLE';
+  #mode = 'grouped';
+  #rowIndex = null;
+  #itemIndex = null;
+  #cyclesCompleted = 0;
+  #timer;
+
+  constructor({ clock = scanClock, getSettings = () => DEFAULT_SCAN_SETTINGS,
+    onApply, onChange, onHighlight } = {}) {
+    this.#clock = clock;
+    this.#getSettings = getSettings;
+    this.#events = { onApply, onChange, onHighlight };
+    this.#readMode();
+  }
+
+  get snapshot() {
+    const rowIndex = this.#rowIndex;
+    const itemIndex = this.#itemIndex;
+    const items = this.#mode === 'linear' ? linearItems : SCAN_ROWS[rowIndex];
+    return {
+      state: this.#state,
+      mode: this.#mode,
+      rowIndex,
+      itemIndex,
+      highlightedItem: items?.[itemIndex] ?? null,
+      cyclesCompleted: this.#cyclesCompleted,
+    };
+  }
+
+  #readMode() {
+    this.#mode = this.#getSettings().linear ? 'linear' : 'grouped';
+  }
+
+  #startRowScan() {
+    this.#state = 'ROW_SCAN';
+    this.#rowIndex = this.#mode === 'grouped' ? 0 : null;
+    this.#itemIndex = this.#mode === 'linear' ? 0 : null;
+    this.#cyclesCompleted = 0;
+  }
+
+  reset() {
+    const previous = this.snapshot;
+    this.#readMode();
+    this.#state = 'IDLE';
+    this.#rowIndex = this.#itemIndex = null;
+    this.#cyclesCompleted = 0;
+    this.#publish(previous);
+  }
+
+  switchPress() {
+    const previous = this.snapshot;
+    if (this.#state === 'IDLE' || this.#state === 'PAUSED') {
+      this.#readMode();
+      this.#startRowScan();
+    } else if (this.#mode === 'grouped' && this.#state === 'ROW_SCAN') {
+      this.#state = 'ITEM_SCAN';
+      this.#itemIndex = 0;
+      this.#cyclesCompleted = 0;
+    } else {
+      if (this.#mode === 'grouped') this.#startRowScan();
+      this.#cyclesCompleted = 0;
+      this.#events.onApply?.(previous.highlightedItem);
+      this.#publish(previous, { afterSelection: true });
+      return;
+    }
+    this.#publish(previous);
+  }
+
+  #tick() {
+    const previous = this.snapshot;
+    if (this.#state === 'ITEM_SCAN') {
+      this.#itemIndex++;
+      if (this.#itemIndex === SCAN_ROWS[this.#rowIndex].length) this.#startRowScan();
+    } else if (this.#mode === 'linear') {
+      this.#itemIndex = (this.#itemIndex + 1) % linearItems.length;
+      if (this.#itemIndex === 0) this.#completeCycle();
+    } else {
+      this.#rowIndex = (this.#rowIndex + 1) % SCAN_ROWS.length;
+      if (this.#rowIndex === 0) this.#completeCycle();
+    }
+    this.#publish(previous);
+  }
+
+  #completeCycle() {
+    if (++this.#cyclesCompleted < 3) return;
+    this.#state = 'PAUSED';
+    this.#rowIndex = this.#itemIndex = null;
+  }
+
+  #publish(previous, { afterSelection = false } = {}) {
+    if (this.#timer !== undefined) this.#clock.clear(this.#timer);
+    this.#timer = undefined;
+    const snapshot = this.snapshot;
+    if (this.#state === 'ROW_SCAN' || this.#state === 'ITEM_SCAN') {
+      this.#timer = this.#clock.set(() => this.#tick(), this.#getSettings().intervalMs);
+    }
+    this.#events.onChange?.(snapshot);
+    const hasHighlight = snapshot.rowIndex !== null || snapshot.itemIndex !== null;
+    if (hasHighlight &&
+      (snapshot.rowIndex !== previous.rowIndex || snapshot.itemIndex !== previous.itemIndex)) {
+      this.#events.onHighlight?.(snapshot, { afterSelection });
+    }
+  }
+}
+
+// src/lib/scan/composer.js
+class Composer {
+  #text = '';
+  #onChange;
+
+  constructor({ onChange } = {}) {
+    this.#onChange = onChange;
+  }
+
+  get text() {
+    return this.#text;
+  }
+
+  #update(text) {
+    if (text === this.#text) return;
+    this.#text = text;
+    this.#onChange?.(text);
+  }
+
+  append(char) {
+    this.#update(this.#text + char);
+  }
+
+  appendSpace() {
+    this.append(' ');
+  }
+
+  deleteLast() {
+    this.#update(this.#text.slice(0, -1));
+  }
+
+  clear() {
+    this.#update('');
+  }
+}
+
+// Apply the same composition and output behavior in the workbench and logic tests.
+function applyScanItem(item, composer, bus, playText) {
+  switch (item) {
+    case 'SPACE': composer.appendSpace(); break;
+    case 'DELETE': composer.deleteLast(); break;
+    case 'CLEAR': composer.clear(); break;
+    case 'PLAY':
+      if (composer.text.trim()) playText?.(composer.text);
+      break;
+    case 'SEND':
+      if (!composer.text.trim()) break;
+      bus.emit({ text: composer.text, source: 'scan' });
+      composer.clear();
+      return 'DRAFT SENT TO THE WIRE STOP';
+    default: composer.append(item);
+  }
+  return item;
+}
+
+// src/lib/wire/blocklist.js
+// Starter list for common spam, scams, and abusive messages.
+const WIRE_BLOCKLIST = Object.freeze([
+  'free money',
+  'claim your prize',
+  'guaranteed returns',
+  'send gift cards',
+  'kill yourself',
+]);
+
+// src/lib/wire/filter.js
+const WIRE_LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', '$': 's' };
+
+function normalizeWireText(text) {
+  return text.toLowerCase()
+    .replace(/[013457@$]/g, char => WIRE_LEET[char])
+    .replace(/([a-z])\1{2,}/g, '$1');
+}
+
+function foldWireLetterPairs(text) {
+  return text.replace(/([a-z])\1/g, '$1');
+}
+
+function findBlocked(text) {
+  const normalized = foldWireLetterPairs(normalizeWireText(text));
+  return WIRE_BLOCKLIST.find(term => normalized.includes(foldWireLetterPairs(normalizeWireText(term)))) ?? null;
+}
+
+function isBlocked(text) {
+  return findBlocked(text) !== null;
+}
+
+// src/lib/wire/nickname.js
+const WIRE_IDENTITY_KEY = 'echowire.wire.identity';
+
+const CALLSIGN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function generateCallsign() {
+  const suffix = Array.from({ length: 4 }, () =>
+    CALLSIGN_ALPHABET[Math.floor(Math.random() * CALLSIGN_ALPHABET.length)]).join('');
+  return `EW-${suffix}`;
+}
+
+function validateNickname(value) {
+  const nickname = value.trim();
+  return nickname.length >= 1 && nickname.length <= 24 ? nickname : null;
+}
+
+function createWireId() {
+  return globalThis.crypto.randomUUID?.() ??
+    Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),
+      byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function loadWireIdentity(storage = globalThis.localStorage) {
+  let saved;
+  try {
+    saved = JSON.parse(storage.getItem(WIRE_IDENTITY_KEY));
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+  }
+  if (typeof saved?.nickname === 'string' && validateNickname(saved.nickname) &&
+      typeof saved.clientToken === 'string' && saved.clientToken) return saved;
+
+  const identity = { nickname: generateCallsign(), clientToken: createWireId() };
+  storage.setItem(WIRE_IDENTITY_KEY, JSON.stringify(identity));
+  return identity;
+}
+
+function editWireNickname(identity, value, storage = globalThis.localStorage) {
+  const nickname = validateNickname(value);
+  if (!nickname) return null;
+  const edited = { nickname, clientToken: identity.clientToken };
+  storage.setItem(WIRE_IDENTITY_KEY, JSON.stringify(edited));
+  return edited;
+}
+
+// src/lib/wire/seeds.js
+const WIRE_CHANNELS = Object.freeze({
+  'sos-practice': 'SOS Practice',
+  'daily-phrase': 'Daily Phrase',
+  'open-wire': 'Open Wire',
+});
+
+const WIRE_SEEDS = {
+  'sos-practice': [
+    { id: 'seed-sos-1', nickname: 'SEED-LARK', body: 'SOS SOS SOS DRILL ONLY STOP', hoursAgo: 1 },
+    { id: 'seed-sos-2', nickname: 'SEED-REEF', body: 'THREE SHORT THREE LONG THREE SHORT STOP', hoursAgo: 4 },
+    { id: 'seed-sos-3', nickname: 'SEED-PIER', body: 'COPY SOS CLEAR AT SLOW SPEED STOP', hoursAgo: 8 },
+    { id: 'seed-sos-4', nickname: 'SEED-LARK', body: 'DRILL RESUMES AT THE TOP OF THE HOUR STOP', hoursAgo: 13 },
+    { id: 'seed-sos-5', nickname: 'SEED-REEF', body: 'SOS TEST FROM THE EAST PIER STOP', hoursAgo: 19 },
+    { id: 'seed-sos-6', nickname: 'SEED-PIER', body: 'DRILL COMPLETE ALL STATIONS STAND BY STOP', hoursAgo: 26 },
+  ],
+  'daily-phrase': [
+    { id: 'seed-daily-1', nickname: 'SEED-FERN', body: 'TODAY\'S PHRASE: KEEP A STEADY HAND STOP', hoursAgo: 2 },
+    { id: 'seed-daily-2', nickname: 'SEED-ASH', body: 'KEEP A STEADY HAND STOP', hoursAgo: 6 },
+    { id: 'seed-daily-3', nickname: 'SEED-ELM', body: 'LISTEN FOR THE GAP BETWEEN WORDS STOP', hoursAgo: 10 },
+    { id: 'seed-daily-4', nickname: 'SEED-FERN', body: 'TRY THE PHRASE ONCE SLOW THEN AT SPEED STOP', hoursAgo: 15 },
+    { id: 'seed-daily-5', nickname: 'SEED-ELM', body: 'YESTERDAY\'S PHRASE: LIGHT ON THE RIDGE STOP', hoursAgo: 21 },
+    { id: 'seed-daily-6', nickname: 'SEED-ASH', body: 'LIGHT ON THE RIDGE COPIED CLEAR STOP', hoursAgo: 25 },
+  ],
+  'open-wire': [
+    { id: 'seed-open-1', nickname: 'SEED-OWL', body: 'MORNING WATCH CHECKING IN STOP', hoursAgo: 0.5 },
+    { id: 'seed-open-2', nickname: 'SEED-MOSS', body: 'RAIN AT THE WINDOW SIGNAL CLEAR STOP', hoursAgo: 3 },
+    { id: 'seed-open-3', nickname: 'SEED-COVE', body: 'ANYONE ELSE KEYING BY LAMPLIGHT STOP', hoursAgo: 7 },
+    { id: 'seed-open-4', nickname: 'SEED-OWL', body: 'KETTLE ON BACK IN FIVE STOP', hoursAgo: 12 },
+    { id: 'seed-open-5', nickname: 'SEED-COVE', body: 'GOOD COPY FROM THE WEST SHORE STOP', hoursAgo: 17 },
+    { id: 'seed-open-6', nickname: 'SEED-MOSS', body: 'QUIET NIGHT ON THE WIRE STOP', hoursAgo: 24 },
+  ],
+};
+
+// src/lib/wire/store.js
+const WIRE_MESSAGES_KEY = 'echowire.wire.messages';
+const WIRE_STATE_KEY = 'echowire.wire.state';
+const WIRE_PAGE_SIZE = 50;
+const WIRE_HOUR_MS = 3_600_000;
+
+function loadWireMessages(storage = globalThis.localStorage) {
+  const raw = storage.getItem(WIRE_MESSAGES_KEY);
+  try {
+    const messages = JSON.parse(raw);
+    return Array.isArray(messages) ? messages : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveWireMessages(messages, storage = globalThis.localStorage) {
+  storage.setItem(WIRE_MESSAGES_KEY, JSON.stringify(messages));
+}
+
+function addWireMessage(message, storage = globalThis.localStorage) {
+  saveWireMessages([...loadWireMessages(storage), message], storage);
+}
+
+function readWireState(storage) {
+  const raw = storage.getItem(WIRE_STATE_KEY);
+  try {
+    return JSON.parse(raw) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function getWireAnchor(storage = globalThis.localStorage, now = Date.now) {
+  const state = readWireState(storage);
+  if (Number.isFinite(state.firstOpenedAt)) return state.firstOpenedAt;
+  const firstOpenedAt = now();
+  storage.setItem(WIRE_STATE_KEY, JSON.stringify({ ...state, firstOpenedAt }));
+  return firstOpenedAt;
+}
+
+function recentWirePosts(clientToken, at, storage = globalThis.localStorage) {
+  const { throttle } = readWireState(storage);
+  const recent = new Map(throttle?.clientToken === clientToken ? throttle.posts : []);
+  for (const { id, createdAt } of loadWireMessages(storage)) {
+    recent.set(id, Date.parse(createdAt));
+  }
+  return [...recent].filter(([, time]) => time > at - WIRE_HOUR_MS);
+}
+
+function clearWireMessages(storage = globalThis.localStorage, clientToken, now = Date.now) {
+  if (clientToken) {
+    const state = readWireState(storage);
+    const posts = recentWirePosts(clientToken, now(), storage);
+    storage.setItem(WIRE_STATE_KEY, JSON.stringify({ ...state, throttle: { clientToken, posts } }));
+  }
+  storage.removeItem(WIRE_MESSAGES_KEY);
+}
+
+function mergeWireMessages(channel, anchor, ownMessages) {
+  const merged = new Map();
+  for (const message of ownMessages) {
+    if (message.channel === channel) merged.set(message.id, message);
+  }
+  for (const { id, nickname, body, hoursAgo } of WIRE_SEEDS[channel] ?? []) {
+    merged.set(id, {
+      id, channel, nickname, body,
+      morse: encode(body).morse,
+      createdAt: new Date(anchor - hoursAgo * WIRE_HOUR_MS).toISOString(),
+    });
+  }
+  return [...merged.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+function paginateWireMessages(messages, offset = 0) {
+  const end = offset + WIRE_PAGE_SIZE;
+  return { messages: messages.slice(offset, end), hasMore: end < messages.length };
+}
+
+// src/lib/wire/post.js
+const WIRE_BODY_LIMIT = 280;
+
+function rejectWirePost(code, message) {
+  return { ok: false, code, message };
+}
+
+function postWireMessage({ channel, identity, body, storage = globalThis.localStorage, now = Date.now }) {
+  const trimmed = body.trim();
+  if (!trimmed) return rejectWirePost('EMPTY', 'EMPTY STOP');
+  if (trimmed.length > WIRE_BODY_LIMIT) return rejectWirePost('TOO_LONG', 'TOO LONG STOP');
+  if (isBlocked(trimmed) || isBlocked(identity.nickname)) return rejectWirePost('FILTERED', 'FILTERED STOP');
+
+  try {
+    const at = now();
+    const recent = recentWirePosts(identity.clientToken, at, storage)
+      .map(([, time]) => time).sort((a, b) => b - a);
+    const wait = Math.max((recent[0] ?? at - 10_000) + 10_000 - at,
+      recent.length >= 30 ? recent[29] + WIRE_HOUR_MS - at : 0);
+    if (wait > 0) {
+      const seconds = Math.ceil(wait / 1000);
+      return rejectWirePost('TOO_FAST', `TOO FAST — WAIT ${seconds} ${seconds === 1 ? 'SECOND' : 'SECONDS'} STOP`);
+    }
+
+    const record = {
+      id: createWireId(),
+      channel,
+      nickname: identity.nickname,
+      body: trimmed,
+      morse: encode(trimmed).morse,
+      createdAt: new Date(at).toISOString(),
+    };
+    addWireMessage(record, storage);
+    return { ok: true, record };
+  } catch {
+    return rejectWirePost('STORAGE', 'LOCAL SAVE FAILED STOP');
+  }
+}
+
+// src/ui/scan-page.js
+function scanItemLabel(item) {
+  return item === 'PLAY' ? 'PLAY AS MORSE' : item;
+}
+
+function mountScanPage({ player, playText, getKeyerSettings }) {
+  const scanElement = id => document.getElementById(`scan-${id}`);
+  const surface = scanElement('surface');
+  const toggle = scanElement('toggle');
+  const grid = scanElement('grid');
+  const live = scanElement('announcements');
+  const status = scanElement('status');
+  const result = scanElement('result');
+  let scanSettings = loadScanSettings();
+  let armed = false;
+
+  const rows = SCAN_ROWS.map(items => {
+    const row = document.createElement('div');
+    row.className = 'scan-row';
+    if (items.length === 1) row.classList.add('scan-play-row');
+    if (items === CONTROL_ROW) row.classList.add('scan-control-row');
+    const cells = items.map(item => {
+      const cell = document.createElement('span');
+      cell.textContent = scanItemLabel(item);
+      row.append(cell);
+      return cell;
+    });
+    grid.append(row);
+    return { row, cells };
+  });
+  const flatCells = rows.flatMap(({ cells }) => cells);
+
+  function announceScan(message) {
+    const entry = document.createElement('span');
+    entry.textContent = message;
+    live.append(entry);
+    if (live.childElementCount > 24) live.firstElementChild.remove();
+  }
+
+  const composer = new Composer({
+    onChange(text) {
+      scanElement('text').textContent = text || 'NO MESSAGE YET';
+    },
+  });
+
+  let highlighted;
+  const scanner = new ScanController({
+    getSettings: () => scanSettings,
+    onChange({ state, mode, rowIndex, itemIndex }) {
+      const row = rows[rowIndex];
+      const next = mode === 'linear'
+        ? flatCells[itemIndex]
+        : itemIndex === null ? row?.row : row?.cells[itemIndex];
+      if (next !== highlighted) {
+        highlighted?.classList.remove('scan-highlight');
+        next?.classList.add('scan-highlight');
+        highlighted = next;
+      }
+
+      scanElement('resume').hidden = state !== 'PAUSED';
+      const phase = {
+        IDLE: 'READY',
+        ROW_SCAN: mode === 'linear' ? 'SCANNING ITEMS' : 'SCANNING ROWS',
+        ITEM_SCAN: 'SCANNING SELECTED ROW',
+        PAUSED: 'PAUSED STOP PRESS SWITCH TO RESUME',
+      }[state];
+      if (status.textContent !== phase) status.textContent = phase;
+    },
+    onHighlight({ state, mode, rowIndex, highlightedItem }, { afterSelection }) {
+      if (!afterSelection && scanSettings.tickSound) void player.playBlip(getKeyerSettings().toneHz, 35);
+      if (mode === 'linear') {
+        announceScan(scanItemLabel(highlightedItem));
+      } else if (state === 'ROW_SCAN') {
+        if (rowIndex < LETTER_ROWS.length - 1) announceScan(`Row ${rowIndex + 1}`);
+        else if (rowIndex === LETTER_ROWS.length - 1) announceScan('Punctuation row');
+        else announceScan(SCAN_ROWS[rowIndex] === CONTROL_ROW ? 'Controls' : 'Play as Morse row');
+      }
+    },
+    onApply(item) {
+      const startsPlayback = item === 'PLAY' && composer.text.trim();
+      const selection = applyScanItem(item, composer, outputBus, playText);
+      // Morse playback supplies its own audible feedback.
+      if (!startsPlayback && scanSettings.selectSound) void player.playBlip(getKeyerSettings().toneHz * 1.5, 75);
+      result.textContent = selection === 'DRAFT SENT TO THE WIRE STOP' ? selection : '';
+      announceScan(scanItemLabel(selection));
+    },
+  });
+
+  function armScan(value) {
+    armed = value;
+    toggle.setAttribute('aria-pressed', String(armed));
+    if (!armed) scanner.reset();
+  }
+
+  function pressScanSwitch() {
+    if (!armed) armScan(true);
+    scanner.switchPress();
+  }
+
+  toggle.addEventListener('click', () => {
+    if (armed) {
+      armScan(false);
+      return;
+    }
+    surface.focus();
+    pressScanSwitch();
+  });
+  surface.addEventListener('click', () => {
+    surface.focus({ preventScroll: true });
+    pressScanSwitch();
+  });
+  surface.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
+      (event.code !== 'Space' && event.key !== ' ' && event.key !== 'Enter')) return;
+    event.preventDefault();
+    if (!event.repeat) pressScanSwitch();
+  });
+  window.addEventListener('pagehide', () => armScan(false));
+
+  const scanFields = {
+    intervalMs: scanElement('interval'),
+    linear: scanElement('linear'),
+    tickSound: scanElement('tick'),
+    selectSound: scanElement('select'),
+  };
+  for (const [name, field] of Object.entries(scanFields)) {
+    const property = name === 'intervalMs' ? 'value' : 'checked';
+    field[property] = scanSettings[name];
+    field.addEventListener('change', () => {
+      const value = name === 'intervalMs' ? field.valueAsNumber : field.checked;
+      scanSettings = normalizeScanSettings({ ...scanSettings, [name]: value });
+      field[property] = scanSettings[name];
+      saveScanSettings(scanSettings);
+      if (name === 'linear') armScan(false);
+    });
+  }
+}
+
+// src/ui/wire-page.js
+function mountWirePage({ playWireMorse, stopWireMorse }) {
+  const wireElement = id => document.getElementById(`wire-${id}`);
+  const channels = Object.keys(WIRE_CHANNELS);
+  const tabs = channels.map(channel => wireElement(`tab-${channel}`));
+  const panels = channels.map(channel => wireElement(`panel-${channel}`));
+  const draft = wireElement('draft');
+  const field = wireElement('nickname');
+  const status = wireElement('status');
+  const older = wireElement('older');
+  let firstOpenedAt = Date.now();
+  let selected = 0;
+  let offset = 0;
+  let ownMessages = [];
+  let identity;
+  let playing = false;
+
+  try {
+    identity = loadWireIdentity();
+    ownMessages = loadWireMessages();
+    firstOpenedAt = getWireAnchor();
+  } catch {
+    status.textContent = 'LOCAL STORAGE UNAVAILABLE STOP';
+  }
+
+  function showNickname() {
+    wireElement('callsign').textContent = identity?.nickname ?? '';
+    field.value = identity?.nickname ?? '';
+  }
+
+  function showCount() {
+    wireElement('count').textContent = `${draft.value.length} / ${WIRE_BODY_LIMIT}`;
+  }
+
+  function makeRow(message) {
+    const row = document.createElement('li');
+    const header = document.createElement('div');
+    header.className = 'wire-meta';
+    const nickname = document.createElement('strong');
+    nickname.textContent = message.nickname;
+    const time = document.createElement('time');
+    time.dateTime = message.createdAt;
+    const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(message.createdAt)) / 60_000));
+    const age = minutes < 1 ? 'JUST NOW' : minutes < 60 ? `${minutes} MIN AGO` : `${Math.floor(minutes / 60)} HR AGO`;
+    time.textContent = `${WIRE_CHANNELS[message.channel]} · ${age}`;
+    header.append(nickname, time);
+
+    const body = document.createElement('p');
+    body.className = 'wire-body';
+    body.textContent = message.body;
+    const morse = document.createElement('p');
+    morse.className = 'wire-morse';
+    morse.textContent = message.morse || 'NO MORSE AVAILABLE';
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.textContent = 'PLAY';
+    control.setAttribute('aria-label', `Play message from ${message.nickname}`);
+    control.disabled = !message.morse;
+    const progress = document.createElement('p');
+    progress.className = 'wire-progress';
+    progress.setAttribute('aria-hidden', 'true');
+    const playbackNotice = document.createElement('span');
+    playbackNotice.className = 'notice';
+    playbackNotice.setAttribute('role', 'status');
+    control.addEventListener('click', () => {
+      progress.replaceChildren();
+      playWireMorse(message.morse, progress, result => {
+        playing = false;
+        progress.replaceChildren();
+        playbackNotice.textContent = result === KEYER_COPY.audioError ? result : '';
+      });
+      playing = true;
+      playbackNotice.textContent = KEYER_COPY.playing;
+    });
+    const controls = document.createElement('div');
+    controls.className = 'actions';
+    controls.append(control, playbackNotice);
+    row.append(header, body, morse, controls, progress);
+    return row;
+  }
+
+  const currentList = () => panels[selected].firstElementChild;
+  const merged = () => mergeWireMessages(channels[selected], firstOpenedAt, ownMessages);
+
+  function loadOlder() {
+    const batch = paginateWireMessages(merged(), offset);
+    const rows = batch.messages.map(makeRow);
+    currentList().append(...rows);
+    offset += batch.messages.length;
+    if (!batch.hasMore && document.activeElement === older) {
+      const next = rows[0]?.querySelector('button:not(:disabled)') ?? panels[selected];
+      next.focus();
+    }
+    older.hidden = !batch.hasMore;
+  }
+
+  function resetList() {
+    if (playing) stopWireMorse();
+    offset = 0;
+    currentList().replaceChildren();
+    loadOlder();
+  }
+
+  function selectTab(index) {
+    selected = index;
+    tabs.forEach((tab, position) => {
+      const active = position === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      panels[position].hidden = !active;
+      if (!active) panels[position].firstElementChild.replaceChildren();
+    });
+    resetList();
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectTab(index));
+    tab.addEventListener('keydown', event => {
+      const destination = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+      if (destination === undefined) return;
+      event.preventDefault();
+      tabs[destination].focus();
+      selectTab(destination);
+    });
+  });
+
+  wireElement('nickname-form').addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      const edited = editWireNickname(identity ?? loadWireIdentity(), field.value);
+      if (!edited) {
+        status.textContent = 'NICKNAME MUST BE 1–24 CHARACTERS STOP';
+        return;
+      }
+      identity = edited;
+      showNickname();
+      status.textContent = 'NICKNAME SAVED STOP';
+    } catch {
+      status.textContent = 'LOCAL SAVE FAILED STOP';
+    }
+  });
+
+  wireElement('composer').addEventListener('submit', event => {
+    event.preventDefault();
+    let result;
+    try {
+      identity ??= loadWireIdentity();
+      result = postWireMessage({ channel: channels[selected], identity, body: draft.value });
+    } catch {
+      status.textContent = 'LOCAL SAVE FAILED STOP';
+      return;
+    }
+    if (!result.ok) {
+      status.textContent = result.message;
+      return;
+    }
+    ownMessages.push(result.record);
+    currentList().prepend(makeRow(result.record));
+    offset++;
+    draft.value = '';
+    showCount();
+    const confirmation = document.createElement('span');
+    confirmation.textContent = `POSTED TO ${WIRE_CHANNELS[channels[selected]].toUpperCase()} STOP`;
+    status.replaceChildren(confirmation);
+  });
+
+  older.addEventListener('click', loadOlder);
+  wireElement('clear').addEventListener('click', () => {
+    try {
+      clearWireMessages(undefined, identity?.clientToken);
+      ownMessages = [];
+      resetList();
+      status.textContent = 'YOUR MESSAGES CLEARED STOP';
+    } catch {
+      status.textContent = 'LOCAL CLEAR FAILED STOP';
+    }
+  });
+
+  draft.addEventListener('input', showCount);
+  outputBus.subscribe(({ text, source }) => {
+    if (source !== 'keyer' && source !== 'scan') return;
+    draft.value = text;
+    showCount();
+    status.textContent = `DRAFT READY IN ${WIRE_CHANNELS[channels[selected]].toUpperCase()} STOP`;
+  });
+
+  showNickname();
+  showCount();
+  resetList();
+}
+
+// src/ui/keyer-page.js
+const element = id => document.getElementById(id);
+for (const link of document.querySelectorAll('.section-nav a')) {
+  link.addEventListener('click', event => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    element(link.hash.slice(1)).focus({ preventScroll: true });
+  });
+}
+
+const chart = element('chart');
+for (const [char, code] of Object.entries(CHAR_TO_MORSE)) {
+  const entry = document.createElement('div');
+  const term = document.createElement('dt');
+  const definition = document.createElement('dd');
+  term.textContent = char;
+  definition.textContent = code;
+  entry.append(term, definition);
+  chart.append(entry);
+}
+
+const player = new TonePlayer();
+const groups = [];
+let settings = loadSettings();
+let translation = '';
+let highlight;
+
+const fields = {
+  mode: element('mode'),
+  unitMs: element('unit'),
+  playbackWpm: element('speed'),
+  toneHz: element('frequency'),
+};
+
+function showUnit() {
+  const unit = classifier.effectiveUnit;
+  element('effective').textContent = `${Number(unit.toFixed(1))} ms · ${Number(unitToWpm(unit).toFixed(1))} WPM`;
+}
+
+function showMessage() {
+  const decoded = decode(groups.join(' '));
+  element('message').textContent = decoded || KEYER_COPY.empty;
+  element('send-to-wire').disabled = !decoded.trim();
+  element('play-message').disabled = groups.length === 0;
+}
+
+const classifier = new TimingClassifier({
+  settings,
+  events: {
+    onPendingChange(group) {
+      element('pending').textContent = group || KEYER_COPY.pending;
+    },
+    onLetter(char, group) {
+      groups.push(group);
+      showMessage();
+      showUnit();
+      const announcement = document.createElement('span');
+      announcement.textContent = char;
+      const live = element('announcements');
+      live.append(announcement);
+      if (live.childElementCount > 24) live.firstElementChild.remove();
+    },
+    onWordBoundary() {
+      if (groups.length && groups.at(-1) !== '/') groups.push('/');
+      showMessage();
+    },
+  },
+});
+
+const key = element('key');
+const input = new PressInput({
+  classifier,
+  onDown() {
+    key.dataset.down = 'true';
+    element('key-state').textContent = KEYER_COPY.active;
+    void player.startSidetone(settings.toneHz);
+  },
+  onUp() {
+    key.dataset.down = 'false';
+    element('key-state').textContent = KEYER_COPY.ready;
+    player.stopSidetone();
+  },
+});
+bindKeyer(key, input);
+
+function backspace() {
+  if (!classifier.discardPending()) {
+    classifier.clear();
+    groups.pop();
+    showMessage();
+  }
+}
+
+element('send-to-wire').addEventListener('click', () => {
+  outputBus.emit({ text: decode(groups.join(' ')), source: 'keyer' });
+});
+element('backspace').addEventListener('click', backspace);
+element('clear').addEventListener('click', () => {
+  classifier.clear();
+  groups.length = 0;
+  element('announcements').replaceChildren();
+  showMessage();
+});
+window.addEventListener('keydown', event => {
+  if (event.key !== 'Backspace' || event.isComposing || event.defaultPrevented ||
+    event.altKey || event.ctrlKey || event.metaKey ||
+    event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  event.preventDefault();
+  backspace();
+});
+
+for (const [name, field] of Object.entries(fields)) {
+  field.value = settings[name];
+  field.addEventListener('change', () => {
+    const value = name === 'mode' ? field.value : field.valueAsNumber;
+    settings = normalizeSettings({ ...settings, [name]: Number.isNaN(value) ? settings[name] : value });
+    field.value = settings[name];
+    saveSettings(settings);
+    classifier.setSettings(settings);
+    showUnit();
+  });
+}
+showUnit();
+
+const textInput = element('text');
+function translate() {
+  const { morse, dropped } = encode(textInput.value);
+  translation = morse;
+  element('translation').textContent = morse || KEYER_COPY.pending;
+  element('dropped').textContent = dropped ? KEYER_COPY.dropped(dropped) : '';
+  element('play-text').disabled = !morse;
+}
+textInput.addEventListener('input', translate);
+translate();
+
+const stopButton = element('stop');
+const playbackStatus = element('playback-status');
+const playbackText = element('playback-text');
+const mute = element('mute');
+function updateMute() {
+  player.setMuted(mute.checked);
+}
+mute.addEventListener('change', updateMute);
+updateMute();
+
+let clearPlaybackView;
+
+function play(message, method = 'playMorse', progressText = playbackText, onFinish) {
+  player.stop();
+  finishPlayback(KEYER_COPY.idle);
+  clearPlaybackView = onFinish;
+  stopButton.disabled = false;
+  playbackStatus.textContent = KEYER_COPY.idle;
+  playbackText.replaceChildren();
+  void player[method](message, settings, {
+    onStart(characters) {
+      playbackStatus.textContent = KEYER_COPY.playing;
+      for (const char of characters) {
+        const span = document.createElement('span');
+        span.textContent = char;
+        progressText.append(span);
+      }
+    },
+    onProgress(index) {
+      highlight?.classList.remove('sounding');
+      highlight = progressText.children[index];
+      highlight?.classList.add('sounding');
+    },
+    onEnd: () => finishPlayback(KEYER_COPY.stopped),
+    onError: () => finishPlayback(KEYER_COPY.audioError),
+  });
+}
+
+function finishPlayback(status) {
+  highlight?.classList.remove('sounding');
+  highlight = undefined;
+  clearPlaybackView?.(status);
+  clearPlaybackView = undefined;
+  playbackStatus.textContent = status;
+  stopButton.disabled = true;
+}
+
+element('play-message').addEventListener('click', () => play(groups.join(' ')));
+element('play-text').addEventListener('click', () => play(translation));
+stopButton.addEventListener('click', () => {
+  player.stop();
+  finishPlayback(KEYER_COPY.stopped);
+});
+window.addEventListener('pagehide', () => {
+  player.stop();
+  finishPlayback(KEYER_COPY.stopped);
+});
+
+mountScanPage({ player, playText: text => play(text, 'playText'), getKeyerSettings: () => settings });
+
+mountWirePage({
+  playWireMorse: (morse, progress, onFinish) => {
+    play(morse, 'playMorse', progress, onFinish);
+  },
+  stopWireMorse: () => {
+    player.stop();
+    finishPlayback(KEYER_COPY.stopped);
+  },
+});
+  </script>
+  <!-- END EMBEDDED KEYER -->
+</body>
+</html>

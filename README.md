@@ -9,26 +9,13 @@ Two groups still need a lowest-bandwidth human interface, and mainstream softwar
 - **People who can operate only a single switch.** For users with severe motor impairments (for example ALS), one reliable binary input — a key, a button, a tap — may be the only available channel. Morse code turns that one channel into full text.
 - **People in degraded conditions.** Morse code survives in emergency communication precisely because it works at extremely low bandwidth and can be sent or received by ear. When data networks fail, a tone and a timing pattern still get through.
 
-EchoWire treats Morse not as nostalgia but as a protocol: key it in, scan it in with one switch, listen to it, and post it to a public wire that anyone can hear.
-
 ## Features
 
-- **Morse keying input** — Key with mouse, spacebar, or touch. The decoder classifies dots and dashes, commits letters and words from silence gaps, and adapts its timing thresholds to the sender's hand.
-- **Two-way codec** — Type text and hear it played as Morse; key Morse and watch it decode to text in real time.
-- **Single-switch scanning input** — A letter wheel cycles automatically; one switch press selects, composes a full sentence, and sends it through the same output channel as keyed input.
-- **The Wire (public message wall)** — An anonymous, no-signup message wall in three channels (SOS Practice, Daily Phrase, Open Wire). Every message is shown as text and as Morse, and can be played back as audio. New messages arrive in real time.
-- **Listening practice** — An ear-training mode that plays characters and words and scores recognition, for learners building receive speed.
+- **Morse keyer** — Key with a mouse, touch, or the spacebar. Read decoded letters as you key, translate typed text to Morse, and play either result. Use fixed or adaptive timing.
+- **Single-switch scan** — Compose, edit, and play text using Space, Enter, or a tap. Choose grouped or linear scanning, adjust the interval, and control the scan sounds independently of Morse audio.
+- **The Wire** — Read bundled example messages and save your own posts in SOS Practice, Daily Phrase, or Open Wire. Each post shows text and Morse and offers playback. The keyer and scanner can fill the Wire draft. Select **POST** to save it in this browser.
 
-Out of scope by design: accounts, private messaging, and native apps.
-
-## Tech stack
-
-- Next.js + Tailwind CSS, deployed on Vercel
-- Web Audio API for tone generation and playback (no audio assets)
-- Supabase (free tier: Postgres + Realtime) for the message wall
-- fast-check for property-based tests of the codec and timing logic
-
-No paid APIs. The core logic is deterministic algorithms, not model calls.
+EchoWire is a static app with zero dependencies. It uses JavaScript ES modules, the Web Audio API, and browser local storage. The Wire is local to the current browser and does not require an account, server, or Supabase.
 
 ## How Kiro was used
 
@@ -41,13 +28,14 @@ This project was built spec-first with Kiro:
 
 ## Running locally
 
+Open `index.html` in a modern browser. To rebuild the embedded JavaScript after changing a source module and run the tests, use Node.js (tested with version 24).
+
 ```bash
-npm install
-cp .env.example .env.local   # fill in Supabase URL and anon key
-npm run dev
+npm run build
+npm test
 ```
 
-The keyer, scanning input, and practice mode work without Supabase credentials; the Wire requires a Supabase project (free tier).
+No package installation or environment configuration is required. Keep `src/ui/keyer.css` beside the page at its existing relative path when serving the static files.
 
 ## License
 

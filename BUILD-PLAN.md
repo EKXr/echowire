@@ -1,5 +1,52 @@
 # EchoWire — Build Plan
 
+> ## CURRENT EXECUTION PLAN — revised 2026-12-02 (supersedes the schedule and stack assumptions below where they conflict)
+>
+> The original 11-day plan below is kept for the record. Execution reality as of
+> 2026-12-02 evening: the scaffold is committed but no source code exists yet, and
+> the hard deadline is 2026-12-05 06:00 Asia/Shanghai. The compressed plan below
+> is the one being executed.
+>
+> ### Technical approach (decided 2026-12-02)
+>
+> - The core three features — Morse codec, keying input, switch-scan input — are
+>   built as **pure static frontend files with zero external APIs and zero
+>   runtime dependencies**. The Next.js / Supabase / Vercel stack assumed in the
+>   original plan is **not** used for the core features.
+> - The spec module layout (`.kiro/specs/morse-codec/design.md`) is implemented
+>   as dependency-free JavaScript ES modules under `src/lib/morse/`
+>   (`config.js`, `codec.js`, `timing.js`, `adaptive.js`, `player.js`,
+>   `keyer.js`), with a static `index.html` keyer page at the repository root
+>   that runs by simply opening it. Tests use Node's built-in test runner with
+>   randomized property-style tests (no fast-check dependency), preserving the
+>   spec's property requirements.
+> - **Radio-wall decision: made 2026-12-03 (owner).** The message wall is
+>   **local-only**: localStorage plus a bundled seed set, no Supabase, no
+>   tables, no Realtime — the zero-external-API constraint applies to it too.
+>   The radio-wall spec (requirements / design / tasks) was rewritten to the
+>   local version on 2026-12-03; the networked design is cut, not deferred.
+>
+> ### Compressed schedule (Asia/Shanghai)
+>
+> | When | Work | Acceptance |
+> |---|---|---|
+> | 12-02 night | Morse codec core (config, codec, timing classifier, adaptive estimator) + keying interaction (pointer / spacebar / touch, dot-dash classification, letter/word commit, Web Audio sidetone + visual flash feedback) on a static keyer page. | Round-trip tests pass (text → Morse → text identity over letters, digits, supported punctuation); keying works end to end on the page. |
+> | 12-03 morning | Switch-scan input mode (single-switch scanning, compose / delete / clear, adjustable interval). | A full sentence can be composed using one key only. |
+> | 12-03 afternoon | Playback polish (speed control, per-character highlight) + radio-wall decision. | Playback verified; decision recorded above (local-only). |
+> | 12-03 evening | Fix round (commit thresholds 2×/4.5×, player click/flicker, honest tests) + switch-scan input + local radio-wall + integration and accessibility pass (full keyboard operation, ARIA live announcements, no color-only signalling). | All features reachable from one page; accessibility checklist walked. |
+> | 12-04 morning | Demo video: English, under 3 minutes (single-switch scene first, then keying, then playback). | Video recorded and uploaded (public) — upload happens only on the owner's go-ahead. |
+> | 12-04 afternoon | Devpost materials finalized in English (description, Kiro usage write-up, judge test instructions). | Materials complete and reviewed. |
+> | 12-04 22:00 | **Internal checkpoint: submit on Devpost** — only with the owner's explicit go-ahead. | Submitted entry verified (repo, video, live URL). |
+> | 12-05 06:00 | Hard deadline (no extensions). | — |
+>
+> Division of labor: Codex writes all code; Antigravity reviews against the
+> specs; the coordinator verifies and commits. Kiro is used for specs and
+> steering (free-tier credits); code is not generated through Kiro tasks.
+>
+> **12-03 evening complete.** The keyer, switch scan, local Wire, and reference
+> share one page. Integration and accessibility checks passed in Node.
+> Browser playback and real-device switch verification remain open.
+
 Competition: Kiroween 2026, Resurrection track.
 Submission deadline: **2026-12-04 14:00 PT** (= 2026-12-05 06:00 Asia/Shanghai). No extensions, late submissions not accepted.
 Plan window: 2026-11-24 to 2026-12-04 (11 calendar days; Day 11 is submission day with buffer).

@@ -36,6 +36,7 @@ Implementation notes:
 
 - One classifier instance per keyer session. Timers are driven by `setTimeout` scheduled at press end for the letter and word deadlines, cancelled on the next press start. Deadline math uses the *effective* unit snapshot taken at press end, so a mid-gap adaptation never moves a deadline already in flight.
 - Classification is a single comparison against `2 × effectiveUnit` — no hysteresis band, matching the spec table. The bounce floor is applied in `keyer.ts` before the classifier sees the press.
+- Gap deadlines use the parameter table's *commit thresholds* (letter 2 × unit, word 4.5 × unit), not the nominal sender spacing (3× / 7×). The thresholds are decision boundaries between the nominal spacings (1× intra-letter, 3× letter, 7× word); placing them at the nominal values instead would make the ±30% jitter property (tasks 3.2) unsatisfiable on standard 1:3:7 streams and would make real-hand keying unforgiving. Playback generation keeps the nominal 1:3:7 spacing. (Amended 2026-12-02.)
 - Events emitted: `onElement('dot'|'dash')`, `onLetter(char)`, `onWordBoundary()`, `onPendingChange(group)`. The UI renders pending group and output from these events; the ARIA live region announces `onLetter`.
 
 ## Adaptive estimation

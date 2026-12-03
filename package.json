@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/embed-keyer.js",
+    "test": "node --test"
+  }
+}
