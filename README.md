@@ -2,6 +2,8 @@
 
 EchoWire revives the telegraph and Morse code as a modern web application: a working communication channel for people and situations where a keyboard, a touchscreen, or a network connection is too much to ask for.
 
+**Live demo:** https://ekxr.github.io/echowire/ — no install, no account, no server. Open it and start keying.
+
 ## The problem
 
 Two groups still need a lowest-bandwidth human interface, and mainstream software serves neither:
